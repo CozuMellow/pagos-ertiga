@@ -1,0 +1,10 @@
+{
+  "plan": {
+    "precio": 200000,
+    "enganche": 15000,
+    "mensual": 6000,
+    "inicio": "2027-01-01",
+    "diaPago": 31
+  },
+  "pagos": []
+}

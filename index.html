@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagos Suzuki Ertiga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23ff4a1c%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a money tool for one car purchase, calm and exact
+   IDEA a payment passbook: one big balance, a ledger, a month-by-month card
+   PICTURE a thick progress mass (down payment + payments vs remaining) under the balance, then the month grid filling in
+   COLOUR white, black, vermilion #ff4a1c as the paid mass; night vermilion on #120d0b
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: balance + bar across the top, form beside "este mes"; phone: balance, bar, form, months, log */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f4efec);--mute:light-dark(#5f5a57,#b3aaa5);--line:light-dark(#e3dfdc,#2e2622);--panel:light-dark(#f6f3f1,#1b1512);--acc:#ff4a1c;--acc2:light-dark(#ffd3c6,#5a2416);--ok:light-dark(#1d7a46,#5fd08f);--warn:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+h2{font-size:26px;font-weight:800;margin-bottom:12px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px}
+.sync{color:var(--mute);font-size:14px}
+.sync.bad{color:var(--warn)}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;margin-top:22px;align-items:end}
+.lbl{color:var(--mute);font-size:14px}
+.big{font-size:clamp(52px,9vw,104px);font-weight:800;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.kpi b{display:block;font:800 30px/1.1 "Sofia Sans Condensed",sans-serif;white-space:nowrap}
+.bar{display:flex;height:64px;margin-top:22px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;transition:width .6s ease}
+.bar .e{background:color-mix(in srgb,var(--acc) 55%,var(--bg))}
+.bar .p{background:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:14px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.card{background:var(--panel);border:1px solid var(--line);padding:20px}
+.month{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.month b{display:block;font:800 28px/1.1 "Sofia Sans Condensed",sans-serif;white-space:nowrap}
+.meter{height:12px;background:var(--bg);border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--acc)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+form{display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input[type=text],input[type=number],input[type=date]{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:10px 12px;min-height:44px;width:100%}
+select{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:10px 12px;min-height:44px;width:100%}
+.ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--acc)}.ck span{color:var(--mute);overflow-wrap:anywhere}
+.solo{color:var(--mute)}
+select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:600 16px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.msg{font-size:14px;min-height:1.4em;margin:0}
+.msg.err{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.m{border:1px solid var(--line);padding:10px;background:var(--bg);position:relative;overflow:hidden}
+.m .fill{position:absolute;left:0;bottom:0;height:5px;background:var(--acc)}
+.m small{display:block;font-size:13px;color:var(--mute)}
+.m strong{display:block;font-size:15px;white-space:nowrap}
+.m.ok{background:var(--acc);border-color:var(--acc);color:#fff}
+.m.ok small{color:#fff}
+.m.late{border-color:var(--warn)}
+.m.late small{color:var(--warn)}
+.m.now{outline:2px solid var(--ink);outline-offset:-2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.d{white-space:nowrap}
+.chk{width:22px;height:22px;accent-color:var(--acc)}
+.act{display:flex;gap:6px;justify-content:flex-end}
+.act button{min-height:36px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);padding:18px 0}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:820px){.hero,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}.month b,.kpi b{font-size:24px}table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack .act{justify-content:flex-end}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+ <div class="wrap">
+  <div class="top"><h1>Pagos Suzuki Ertiga</h1><span id="sync" class="sync">Conectando…</span></div>
+  <div class="hero">
+   <div>
+    <div class="lbl">Saldo restante</div>
+    <div class="big" id="saldo">—</div>
+   </div>
+   <div class="kpis">
+    <div class="kpi"><span class="lbl">Total pagado (con enganche)</span><b id="kPag">—</b></div>
+    <div class="kpi"><span class="lbl">Avance</span><b id="kAv">—</b></div>
+    <div class="kpi"><span class="lbl">Meses restantes (aprox.)</span><b id="kMes">—</b></div>
+    <div class="kpi"><span class="lbl" id="kProxL">Próximo pago</span><b id="kProx">—</b></div>
+   </div>
+  </div>
+  <div class="bar" role="img" id="bar" aria-label="Avance del pago"><i class="e" id="bE"></i><i class="p" id="bP"></i></div>
+  <div class="legend"><span style="--c:color-mix(in srgb,var(--acc) 55%,var(--bg))" id="lE">Enganche</span><span style="--c:var(--acc)" id="lP">Pagos</span><span style="--c:var(--panel)" id="lR">Por pagar</span></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap cols">
+  <div class="card">
+   <h2 id="mesT">Este mes</h2>
+   <div class="month">
+    <div><span class="lbl">Objetivo</span><b id="mObj">—</b></div>
+    <div><span class="lbl">Pagado</span><b id="mPag">—</b></div>
+    <div><span class="lbl">Falta</span><b id="mFal">—</b></div>
+   </div>
+   <div class="meter"><i id="mBar" style="width:0"></i></div>
+   <p class="note" id="mNote"></p>
+  </div>
+  <div class="card">
+   <h2 id="fT">Registrar pago</h2>
+   <form id="f">
+    <div class="row2">
+     <label>Fecha<input type="date" id="fFecha" required></label>
+     <label>Monto (MXN)<input type="number" id="fMonto" min="1" step="0.01" inputmode="decimal" required></label>
+    </div>
+    <label>Forma de pago<select id="fNota"><option>Transferencia</option><option>Efectivo</option></select></label>
+    <p class="note" style="margin:0">Al guardar, se envía un aviso al celular con el monto y la fecha.</p>
+    <div class="btns"><button class="pri" id="fGo" type="submit">Guardar pago</button><button type="button" id="fCancel" hidden>Cancelar edición</button></div>
+    <p class="msg" id="fMsg" role="status"></p>
+   </form>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Calendario de pagos</h2>
+  <div class="grid" id="cal"></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Historial de depósitos</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th class="n">Monto</th><th>Forma de pago</th><th></th></tr></thead><tbody id="log"></tbody></table></div>
+  <div class="empty" id="logEmpty" hidden>Aún no hay pagos registrados. El primero aparecerá aquí.</div>
+ </div>
+</section>
+
+
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <details id="adm">
+   <summary id="admS">Modo administrador</summary>
+   <div id="admOut" style="margin-top:12px;max-width:640px">
+    <p class="note" style="margin:0 0 10px">Solo para quien registra los pagos. Pega tu token de GitHub (con permiso de escritura en este repositorio). Se guarda solo en este dispositivo.</p>
+    <form id="tk" class="row2" style="align-items:end">
+     <label>Token de GitHub<input type="password" id="tkIn" autocomplete="off" required></label>
+     <div class="btns"><button class="pri" type="submit">Entrar</button></div>
+    </form>
+   </div>
+   <div id="admIn" hidden style="margin-top:12px"><span class="note">Sesión de administrador activa en este dispositivo.</span> <button type="button" id="tkOut">Cerrar sesión</button></div>
+   <p class="msg" id="tkMsg" role="status"></p>
+  </details>
+ </div>
+</section>
+
+<script>
+{
+const OWNER='CozuMellow',REPO='pagos-ertiga',PATH='data/pagos.json';
+const API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH;
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+const money=n=>fmt.format(n||0);
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ym=s=>{const [y,m]=String(s).split('-').map(Number);return {y,m}};
+const addM=(y,m,k)=>{const t=y*12+(m-1)+k;return {y:Math.floor(t/12),m:t%12+1}};
+const key=(y,m)=>y+'-'+pad(m);
+const lastDay=(y,m)=>new Date(y,m,0).getDate();
+const fdate=s=>{const [y,m,d]=String(s).split('-');return d&&m&&y?Number(d)+' '+MESES[Number(m)-1]+' '+y:String(s)};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+let cfg=null,pagos=[],sha=null,editing=null,token=store.get('gh_token');
+
+function calc(){
+ if(!cfg)return null;
+ const P=+cfg.precio||0,E=+cfg.enganche||0,M=+cfg.mensual||0,dia=+cfg.diaPago||31;
+ const suma=pagos.reduce((a,p)=>a+(+p.monto||0),0);
+ const total=E+suma,saldo=Math.max(0,P-total);
+ const t=ym(today()),nowK=key(t.y,t.m);
+ const porMes={};pagos.forEach(p=>{const k=String(p.fecha).slice(0,7);porMes[k]=(porMes[k]||0)+(+p.monto||0)});
+ const pagMes=porMes[nowK]||0;
+ const n=M>0?Math.ceil(Math.max(0,P-E)/M):0;
+ const s=ym(cfg.inicio);const months=[];let acc=0;
+ for(let i=0;i<Math.min(n,240);i++){
+  const d=addM(s.y,s.m,i),k=key(d.y,d.m);
+  const obj=Math.max(0,Math.min(M,P-E-M*i));
+  const pag=porMes[k]||0;acc+=pag;
+  const st=obj===0?'—':pag>=obj?'Completo':k<nowK?'Atrasado':pag>0?'En curso':'Pendiente';
+  months.push({d,k,obj,pag,st,now:k===nowK,dd:Math.min(dia,lastDay(d.y,d.m)),rest:Math.max(0,P-E-acc)});
+ }
+ const next=months.find(m=>m.k>=nowK&&m.pag<m.obj);
+ return {P,E,M,suma,total,saldo,pagMes,months,nowK,t,s,next,av:P?total/P:0,rest:M?Math.ceil(saldo/M):0};
+}
+
+function render(){
+ const c=calc();
+ if(!c)return;
+ $('saldo').textContent=money(c.saldo);
+ $('kPag').textContent=money(c.total);
+ $('kAv').textContent=(c.av*100).toLocaleString('es-MX',{maximumFractionDigits:1})+'%';
+ $('kMes').textContent=String(c.rest);
+ $('kProx').textContent=c.next?c.next.dd+' '+MESES[c.next.d.m-1]+' '+c.next.d.y:'—';
+ $('kProxL').textContent=c.next?'Próximo pago ('+money(c.next.obj-c.next.pag)+')':'Próximo pago';
+ const eW=c.P?Math.min(100,c.E/c.P*100):0,pW=c.P?Math.min(100-eW,c.suma/c.P*100):0;
+ $('bE').style.width=eW+'%';$('bP').style.width=pW+'%';
+ $('bar').setAttribute('aria-label','Pagado '+(c.av*100).toFixed(1)+'% del precio total');
+ $('lE').textContent='Enganche '+money(c.E);$('lP').textContent='Pagos '+money(c.suma);$('lR').textContent='Por pagar '+money(c.saldo);
+ const cur=c.months.find(m=>m.now),startK=key(c.s.y,c.s.m);
+ const obj=cur?cur.obj:0,falta=Math.max(0,obj-c.pagMes);
+ $('mesT').textContent='Este mes: '+MESL[c.t.m-1]+' '+c.t.y;
+ $('mObj').textContent=money(obj);$('mPag').textContent=money(c.pagMes);$('mFal').textContent=money(falta);
+ $('mBar').style.width=(obj?Math.min(100,c.pagMes/obj*100):0)+'%';
+ const atras=c.months.filter(m=>m.st==='Atrasado');
+ $('mNote').textContent=c.saldo===0?'Auto liquidado. ¡Felicidades!':
+  c.nowK<startK&&c.months.length?'El primer pago es el '+c.months[0].dd+' de '+MESL[c.s.m-1]+' de '+c.s.y+' por '+money(c.months[0].obj)+'.':
+  atras.length?atras.length+(atras.length===1?' mes atrasado':' meses atrasados')+' por '+money(atras.reduce((a,m)=>a+Math.max(0,m.obj-m.pag),0))+'.':
+  falta===0||!cur?'El pago de este mes está completo.':'Fecha límite: '+cur.dd+' de '+MESL[c.t.m-1]+'. Falta '+money(falta)+'.';
+ const sug=cur&&falta>0?falta:(c.next?c.next.obj-c.next.pag:c.M);
+ if(!editing)$('fMonto').placeholder=String(sug||'');
+ $('cal').innerHTML=c.months.map(m=>{
+  const cls=m.st==='Completo'?'ok':m.st==='Atrasado'?'late':'';
+  const w=m.obj?Math.min(100,m.pag/m.obj*100):0;
+  return '<div class="m '+cls+(m.now?' now':'')+'" title="Saldo después: '+money(m.rest)+'"><small>'+m.dd+' '+MESES[m.d.m-1]+' '+m.d.y+'</small><strong>'+money(m.pag)+'</strong><small>de '+money(m.obj)+' · '+m.st+'</small>'+(cls==='ok'?'':'<span class="fill" style="width:'+w+'%"></span>')+'</div>';
+ }).join('');
+ renderLog();
+}
+
+function renderLog(){
+ const tb=$('log');tb.textContent='';
+ const rows=[...pagos].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.creado||'').localeCompare(String(a.creado||'')));
+ $('logEmpty').hidden=rows.length>0;
+ for(const p of rows){
+  const tr=document.createElement('tr');
+  const td=(txt,cls,l)=>{const e=document.createElement('td');if(cls)e.className=cls;e.dataset.l=l;e.textContent=txt;tr.appendChild(e);return e};
+  td(fdate(p.fecha),'d','Fecha');td(money(p.monto),'n','Monto');td(p.nota||'—','','Forma de pago');
+  const a=td('','act','');
+  if(token){
+   const be=document.createElement('button');be.type='button';be.textContent='Editar';be.addEventListener('click',()=>startEdit(p));
+   const bd=document.createElement('button');bd.type='button';bd.textContent='Borrar';
+   bd.addEventListener('click',()=>{if(bd.dataset.ok){commit(d=>{d.pagos=d.pagos.filter(x=>x.id!==p.id)},'Borrar pago del '+p.fecha).then(()=>msg('Pago borrado.')).catch(e=>msg(e.message,1));return}bd.dataset.ok='1';bd.textContent='¿Seguro?';setTimeout(()=>{delete bd.dataset.ok;bd.textContent='Borrar'},3000)});
+   a.append(be,bd);
+  }
+  tb.appendChild(tr);
+ }
+}
+
+function setSync(t,bad){$('sync').textContent=t;$('sync').className='sync'+(bad?' bad':'')}
+function msg(t,err){$('fMsg').textContent=t;$('fMsg').className='msg'+(err?' err':'')}
+function applyData(d){cfg=d.plan||null;pagos=Array.isArray(d.pagos)?d.pagos:[];render()}
+function adminUI(){
+ const card=$('f').closest('.card'),cols=$('f').closest('.cols');
+ card.hidden=!token;cols.style.gridTemplateColumns=token?'':'minmax(0,1fr)';
+ $('admOut').hidden=!!token;$('admIn').hidden=!token;$('admS').textContent=token?'Modo administrador (activo)':'Modo administrador';
+ renderLog();
+}
+
+async function ghGet(){
+ const r=await fetch(API+'?t='+Date.now(),{headers:{Accept:'application/vnd.github+json',...(token?{Authorization:'Bearer '+token}:{})},cache:'no-store'});
+ if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
+ const j=await r.json();sha=j.sha;return JSON.parse(b64d(j.content));
+}
+async function load(){
+ setSync('Cargando…');
+ try{applyData(await ghGet());setSync('Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}))}
+ catch(e){
+  if(e.status===401){token=null;store.set('gh_token',null);adminUI();return load()}
+  try{const r=await fetch('data/pagos.json?t='+Date.now(),{cache:'no-store'});applyData(await r.json());setSync('Actualizado (puede tardar unos minutos en reflejar el último pago)')}
+  catch(e2){setSync('No se pudieron cargar los pagos. Revisa tu conexión.',true)}
+ }
+}
+async function commit(change,message){
+ if(!token)throw new Error('Entra en modo administrador para guardar.');
+ for(let i=0;i<2;i++){
+  const d=await ghGet();change(d);
+  const r=await fetch(API,{method:'PUT',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({message,content:b64e(JSON.stringify(d,null,2)+'\n'),sha})});
+  if(r.ok){const j=await r.json();sha=j.content.sha;applyData(d);return}
+  if((r.status===409||r.status===422)&&i===0)continue;
+  if(r.status===401||r.status===403)throw new Error('Tu token no tiene permiso para guardar. Revisa que tenga acceso de escritura (Contents) a '+REPO+'.');
+  throw new Error('No se pudo guardar (error '+r.status+'). Inténtalo de nuevo.');
+ }
+ throw new Error('Alguien guardó al mismo tiempo. Inténtalo de nuevo.');
+}
+
+function startEdit(p){
+ editing=p;$('fFecha').value=p.fecha;$('fMonto').value=p.monto;$('fNota').value=p.nota==='Efectivo'?'Efectivo':'Transferencia';
+ $('fT').textContent='Editar pago';$('fGo').textContent='Guardar cambios';$('fCancel').hidden=false;$('fMonto').focus();
+}
+function endEdit(){editing=null;$('f').reset();$('fFecha').value=today();$('fT').textContent='Registrar pago';$('fGo').textContent='Guardar pago';$('fCancel').hidden=true;render()}
+$('fCancel').addEventListener('click',endEdit);
+$('fFecha').value=today();
+
+$('f').addEventListener('submit',async ev=>{
+ ev.preventDefault();
+ const monto=Math.round(parseFloat($('fMonto').value)*100)/100;
+ if(!(monto>0))return msg('Escribe un monto mayor que cero.',1);
+ const fecha=$('fFecha').value||today(),nota=$('fNota').value,ed=editing;
+ $('fGo').disabled=true;msg('Guardando…');
+ try{
+  if(ed)await commit(d=>{const x=d.pagos.find(q=>q.id===ed.id);if(x)Object.assign(x,{fecha,monto,nota})},'Editar pago del '+fecha);
+  else await commit(d=>{d.pagos=d.pagos||[];d.pagos.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fecha,monto,nota,creado:new Date().toISOString()})},'Pago: '+money(monto)+' el '+fecha);
+  endEdit();msg((ed?'Cambios guardados: ':'Pago guardado: ')+money(monto)+' el '+fdate(fecha)+'.'+(ed?'':' El aviso llega al celular en un minuto aprox.'));
+ }catch(e){msg(e.message,1)}
+ $('fGo').disabled=false;
+});
+
+$('tk').addEventListener('submit',async ev=>{
+ ev.preventDefault();
+ const t=$('tkIn').value.trim(),m=$('tkMsg');m.className='msg';m.textContent='Comprobando…';
+ try{
+  const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO,{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+t}});
+  const j=r.ok?await r.json():null;
+  if(!j||!(j.permissions&&j.permissions.push))throw 0;
+  token=t;store.set('gh_token',t);$('tkIn').value='';m.textContent='Listo, ya puedes registrar pagos.';adminUI();load();
+ }catch(e){m.className='msg err';m.textContent='Ese token no sirve o no tiene permiso de escritura en '+REPO+'.'}
+});
+$('tkOut').addEventListener('click',()=>{token=null;store.set('gh_token',null);$('tkMsg').textContent='Sesión cerrada.';adminUI()});
+
+adminUI();load();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+}
+</script>
+</body>
+</html>

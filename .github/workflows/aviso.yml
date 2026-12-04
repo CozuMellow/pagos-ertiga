@@ -1,0 +1,22 @@
+name: Aviso de pago al celular
+
+on:
+  push:
+    branches: [main]
+    paths: [data/pagos.json]
+
+permissions:
+  contents: read
+
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Enviar aviso por ntfy
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          APP_URL: https://cozumellow.github.io/pagos-ertiga/
+        run: node .github/scripts/aviso.js
