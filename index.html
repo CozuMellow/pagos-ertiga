@@ -70,6 +70,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .m.late small{color:var(--warn)}
 .m.now{outline:2px solid var(--ink);outline-offset:-2px}
 .scroll{overflow-x:auto}
+.cal{max-width:640px}
+.cal .st{display:inline-block;font-size:14px;padding:2px 10px;border:1px solid var(--line);white-space:nowrap}
+.cal tr.ok .st{background:var(--acc);border-color:var(--acc);color:#fff}
+.cal tr.late .st{color:var(--warn);border-color:var(--warn)}
+.cal tr.part .st{border-color:var(--acc)}
+.cal tr.ok td.d,.cal tr.ok td.n{color:var(--mute)}
+.cal tr.now td{font-weight:600}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:14px;color:var(--mute);font-weight:500}
@@ -138,7 +145,8 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <section class="band" style="padding-top:0">
  <div class="wrap">
   <h2>Calendario de pagos</h2>
-  <div class="grid" id="cal"></div>
+  <div class="scroll"><table class="cal"><thead><tr><th>Fecha límite</th><th class="n">Monto</th><th>Estado</th></tr></thead><tbody id="cal"></tbody></table></div>
+  <div class="btns" style="margin-top:12px"><button type="button" id="calMore" hidden></button></div>
  </div>
 </section>
 
@@ -189,7 +197,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 
-let cfg=null,pagos=[],sha=null,editing=null,token=store.get('gh_token');
+let calAll=false,cfg=null,pagos=[],sha=null,editing=null,token=store.get('gh_token');
 
 function calc(){
  if(!cfg)return null;
@@ -237,11 +245,17 @@ function render(){
   falta===0||!cur?'El pago de este mes está completo.':'Fecha límite: '+cur.dd+' de '+MESL[c.t.m-1]+'. Falta '+money(falta)+'.';
  const sug=cur&&falta>0?falta:(c.next?c.next.obj-c.next.pag:c.M);
  if(!editing)$('fMonto').placeholder=String(sug||'');
- $('cal').innerHTML=c.months.map(m=>{
-  const cls=m.st==='Completo'?'ok':m.st==='Atrasado'?'late':'';
-  const w=m.obj?Math.min(100,m.pag/m.obj*100):0;
-  return '<div class="m '+cls+(m.now?' now':'')+'" title="Saldo después: '+money(m.rest)+'"><small>'+m.dd+' '+MESES[m.d.m-1]+' '+m.d.y+'</small><strong>'+money(m.pag)+'</strong><small>de '+money(m.obj)+' · '+m.st+'</small>'+(cls==='ok'?'':'<span class="fill" style="width:'+w+'%"></span>')+'</div>';
+ const ni=c.months.findIndex(m=>m.k>=c.nowK&&m.pag<m.obj);
+ const upto=ni<0?c.months.length:ni+3;
+ const shown=calAll?c.months:c.months.slice(0,upto);
+ const ST={Completo:'Pagado',Atrasado:'Atrasado','En curso':'Pago parcial',Pendiente:'Pendiente'};
+ $('cal').innerHTML=shown.map(m=>{
+  const cls=m.st==='Completo'?'ok':m.st==='Atrasado'?'late':m.st==='En curso'?'part':'';
+  const amt=m.st==='En curso'||m.st==='Atrasado'&&m.pag>0?money(m.pag)+' de '+money(m.obj):money(m.obj);
+  return '<tr class="'+cls+(m.now?' now':'')+'"><td class="d">'+m.dd+' '+MESES[m.d.m-1]+' '+m.d.y+'</td><td class="n">'+amt+'</td><td><span class="st">'+(ST[m.st]||m.st)+'</span></td></tr>';
  }).join('');
+ const more=$('calMore');more.hidden=upto>=c.months.length;
+ more.textContent=calAll?'Ver menos':'Ver los '+c.months.length+' meses';
  renderLog();
 }
 
@@ -308,6 +322,7 @@ function startEdit(p){
 }
 function endEdit(){editing=null;$('f').reset();$('fFecha').value=today();$('fT').textContent='Registrar pago';$('fGo').textContent='Guardar pago';$('fCancel').hidden=true;render()}
 $('fCancel').addEventListener('click',endEdit);
+$('calMore').addEventListener('click',()=>{calAll=!calAll;render()});
 $('fFecha').value=today();
 
 $('f').addEventListener('submit',async ev=>{
