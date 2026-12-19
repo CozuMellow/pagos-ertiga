@@ -2,22 +2,34 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 
-const topic = process.env.NTFY_TOPIC;
-if (!topic) { console.log('Falta el secreto NTFY_TOPIC; no se envía aviso.'); process.exit(0); }
-
-const now = JSON.parse(fs.readFileSync('data/pagos.json', 'utf8'));
-let before = { pagos: [] };
-try { before = JSON.parse(execSync('git show HEAD~1:data/pagos.json', { encoding: 'utf8' })); } catch (e) {}
-
-const prev = new Set((before.pagos || []).map(p => p.id));
-const nuevos = (now.pagos || []).filter(p => !prev.has(p.id));
+// Si falta una versión, nunca tomar todo el historial como pagos nuevos.
+function payments(src) {
+  const rows = JSON.parse(src).pagos;
+  if (!Array.isArray(rows) || rows.some(p => typeof p?.id !== 'string' || !p.id.trim())) throw Error();
+  const ids = new Set(rows.map(p => p.id));
+  if (ids.size !== rows.length) throw Error();
+  return ids;
+}
+let nuevos;
+try {
+  const before = payments(execSync('git show HEAD~1:data/pagos.json', { encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }));
+  const now = payments(fs.readFileSync('data/pagos.json', 'utf8'));
+  nuevos = [...now].filter(id => !before.has(id));
+} catch {
+  console.error('::error::No se pudo comparar el historial. Se omitieron los avisos para evitar duplicados.');
+  process.exit(1);
+}
 if (!nuevos.length) { console.log('Sin pagos nuevos.'); process.exit(0); }
-
+const topic = process.env.NTFY_TOPIC;
+if (!topic || !/^[a-zA-Z0-9_-]{1,64}$/.test(topic)) {
+  console.error('::error::Se necesita configurar NTFY_TOPIC. No se envió ningún aviso.');
+  process.exit(1);
+}
 (async () => {
-  for (const p of nuevos) {
+  for (let i = 0; i < nuevos.length; i++) {
     const body = 'Hay un registro nuevo. Abre la app para consultar los detalles.';
     const r = await fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
-      method: 'POST',
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
       headers: { Title: 'Pagos Ertiga', Tags: 'moneybag', Click: process.env.APP_URL },
       body,
     });
