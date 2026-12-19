@@ -13,22 +13,15 @@ const prev = new Set((before.pagos || []).map(p => p.id));
 const nuevos = (now.pagos || []).filter(p => !prev.has(p.id));
 if (!nuevos.length) { console.log('Sin pagos nuevos.'); process.exit(0); }
 
-const money = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n || 0);
-const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const fdate = s => { const [y, m, d] = String(s).split('-'); return Number(d) + ' ' + MESES[Number(m) - 1] + ' ' + y; };
-const plan = now.plan || {};
-const pagado = (plan.enganche || 0) + (now.pagos || []).reduce((a, p) => a + (+p.monto || 0), 0);
-const saldo = Math.max(0, (plan.precio || 0) - pagado);
-
 (async () => {
   for (const p of nuevos) {
-    const body = 'Monto: ' + money(p.monto) + '\nFecha: ' + fdate(p.fecha) + '\nForma de pago: ' + (p.nota || '—') + '\nSaldo restante: ' + money(saldo);
+    const body = 'Hay un registro nuevo. Abre la app para consultar los detalles.';
     const r = await fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
       method: 'POST',
-      headers: { Title: 'Pago Suzuki Ertiga: ' + money(p.monto), Tags: 'moneybag', Click: process.env.APP_URL },
+      headers: { Title: 'Pagos Ertiga', Tags: 'moneybag', Click: process.env.APP_URL },
       body,
     });
-    console.log('Aviso', p.id, r.status);
+    console.log('Aviso', r.status);
     if (!r.ok) process.exitCode = 1;
   }
-})();
+})().catch(() => { console.error('Error de envío.'); process.exitCode = 1; });
